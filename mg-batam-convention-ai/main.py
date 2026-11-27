@@ -5,6 +5,7 @@ Usage :
     python main.py audit <fichier>
     python main.py risque <fichier>
     python main.py comparer <version_a> <version_b>
+    python main.py prospecter "<contexte>"      # prospecteur : pré-qualification MG/BATAM
     python main.py analyser-pv <pv_fichier>     # pv_analyste : structure un PV
     python main.py formule <analyse_pv.md>      # formulateur : choisit le template
     python main.py negocier <contexte>
@@ -75,6 +76,9 @@ def main() -> None:
     sp = sub.add_parser("question", help="Question avec RAG sur KNOWLEDGE/")
     sp.add_argument("texte")
 
+    sp = sub.add_parser("prospecter", help="Fiche de pré-qualification prospect")
+    sp.add_argument("contexte")
+
     sp = sub.add_parser("register", help="Ajouter/met à jour une convention dans le suivi (CSV local)")
     sp.add_argument("code")
     sp.add_argument("client")
@@ -126,6 +130,8 @@ def main() -> None:
         prompt = rag.enrichir_prompt(args.texte, args.texte)
         system = "Tu es un expert des conventions B2B SMG (MG, BATAM, cession sur salaire). Réponds en français, factuel, cité si possible."
         print(client.chat(prompt, role="analyse", system=system) or "❌ Échec LLM")
+    elif args.cmd == "prospecter":
+        print(agents.prospecter(args.contexte) or "❌ Échec LLM")
     elif args.cmd == "register":
         res = workflows.register_convention(
             args.code, args.client, scenario=args.scenario, garantie=args.garantie,

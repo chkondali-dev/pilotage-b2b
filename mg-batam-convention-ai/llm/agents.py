@@ -7,6 +7,7 @@ from pathlib import Path
 from llm import client, config
 
 _ROLE_FILE = {
+    "prospecteur": "prospecteur.md",
     "juriste": "juriste.md",
     "negociateur": "negociateur.md",
     "contradicteur": "contradicteur.md",
@@ -169,6 +170,27 @@ Rappel du format attendu :
 Règles : ne devine PAS — signale ce qui est absent du PV. Distingue les OBLIGATIONS des OPTIONS.
 Les clauses « bon d'achat » et « force majeure » sont retirées : ne les propose pas."""
     return client.chat(prompt, role="analyse", system=_system_prompt("pv_analyste"))
+
+
+def prospecter(contexte: str, chemin: str = "") -> str | None:
+    """Pré-qualifie un prospect MG/BATAM (agent prospecteur)."""
+    prompt = rf"""Recherche et pré-qualifie le ou les prospects décrits ci-dessous pour le canal conventions MG/BATAM, au format de la fiche de l'agent `prospecteur`.
+
+Document : {chemin or "(fourni ci-dessous)"}
+
+{contexte}
+
+Rappel du format attendu :
+- Identification : nom officiel, secteur, segment, siège, gouvernorat, sites régionaux, site officiel, téléphone, e-mail général, effectif estimé, DRH, responsable RH / administration, président d'amicale, fonctions exactement publiées, LinkedIn, e-mail direct
+- Déduplication en lecture seule : vérifier le nom légal exact et les filiales dans `C:\Users\hachk\pilotage_b2b\data\effectifs_conventions.csv`, `C:\Users\hachk\pilotage_b2b\data\conventions_signees.csv` et `C:\Users\hachk\PROFIL.md` ; exclure tout dossier déjà référencé quel que soit son statut, signaler les proximités de nom « à vérifier »
+- Grille de qualification : 5 critères (lien de subordination, structure tierce solvable, retenue sur salaire, volonté de s'engager, exemple type) et cas particuliers amicale seule / groupe multi-sociétés
+- Notation : 6 critères sur 100 points, somme des sous-notes égale le total, catégorie A/B/C ; sous-notes toujours numériques, ancre « non documenté / non vérifiable » = 0
+- Scénario recommandé : un seul des 7 scénarios canoniques 01–07, avec régime Classique / PLUS et justification §B2 ; jamais le tableau legacy à 10 scénarios
+- Champs manquants : liste explicite avec la raison
+- Sources : une URL par champ vérifié avec son statut Confirmé / Estimé
+
+Règles : ne devine pas — écris `Non identifié` pour tout champ textuel non vérifié (nom, téléphone, e-mail, fonction, effectif). E-mail direct uniquement s'il est explicitement publié sur une source identifiée ; aucune adresse reconstituée par motif. Jamais « cession de créance » : toujours « cession sur salaire » ; RFA = ristourne de fin d'année ; TC = Tribunal Cantonal. Lot : exactement 20 prospects vérifiés ; si le périmètre n'en fournit pas 20, signaler le déficit et demander validation avant toute recherche complémentaire. Ne contacte personne ; n'écris ni dans `KNOWLEDGE/` ni dans les données métier MG/BATAM."""
+    return client.chat(prompt, role="analyse", system=_system_prompt("prospecteur"))
 
 
 def proposer_formule(analyse_pv: str, contexte: str = "") -> str | None:

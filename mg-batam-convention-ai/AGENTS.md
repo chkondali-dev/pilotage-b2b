@@ -12,6 +12,7 @@ des documents — l'expert métier décide toujours en dernier ressort.
 
 | Invocation | Rôle | Quand l'utiliser |
 |---|---|---|
+| `@prospecteur` | Recherche et pré-qualification de nouveaux partenaires | Avant toute nouvelle convention |
 | `@juriste` | Conformité juridique (droit tunisien, cession sur salaire, garanties) | Audit d'une convention, vérification de clause |
 | `@negociateur` | Stratégie de négociation (concessions, BATNA, contre-propositions) | Avant une réunion de renégociation |
 | `@contradicteur` | Avocat du diable — cherche failles et angles morts | Relire un audit ou un projet de contrat |
