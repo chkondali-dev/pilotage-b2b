@@ -1,5 +1,5 @@
 """
-Agents — les 5 personas SMG exécutés via LLM local.
+Agents — les rôles SMG exécutés via LLM local.
 Les définitions complètes vivent dans AGENTS/*.md (source unique, chargée ici).
 Équivalent de metrics/kpi.py dans le dashboard : la logique métier, centralisée.
 """

@@ -75,7 +75,7 @@ Catégories : **A ≥ 75**, **B 55–74**, **C < 55**. La somme des six sous-not
 
 Produire une fiche par prospect, en markdown, puis les lignes destinées au classeur avec exactement les clés : `nom_officiel`, `secteur`, `segment`, `adresse_siege`, `gouvernorat`, `sites_regionaux`, `site_officiel`, `telephone`, `email_general`, `effectif_estime`, `drh`, `responsable_rh_admin`, `president_amicale`, `fonctions_exactes`, `linkedin`, `email_direct`, `communaute`, `pouvoir_achat`, `acces_decideurs`, `couverture_geo`, `activation`, `financement`, `note_qualification`, `categorie`, `scenario_recommande`, `sources`, `statut_prospection`, `date_premier_contact`, `interlocuteur_contacte`, `derniere_action`, `prochaine_action`, `commentaires`. Les champs de suivi non renseignés valent `Non identifié`. `detail_notes` (JSON uniquement) contient exactement `communaute`, `pouvoir_achat`, `acces_decideurs`, `couverture_geo`, `activation`, `financement`.
 
-Le template ci-dessous illustre le cas d'un prospect non documenté : chaque sous-note y est numérique (0 selon l'ancre) et le commentaire est `Non identifié`. Dans la fiche réelle, remplacer ces 0 par les notes numériques calculées ; ne jamais remplacer une note par `Non identifié`.
+Le template ci-dessous illustre le cas d'un prospect non documenté : chaque sous-note y est numérique (selon l'ancre : 0, 2 ou 3) et le commentaire est `Non identifié`. Dans la fiche réelle, remplacer ces 0 par les notes numériques calculées ; ne jamais remplacer une note par `Non identifié`.
 
 ```markdown
 # Fiche de qualification — Non identifié
@@ -104,11 +104,11 @@ Le template ci-dessous illustre le cas d'un prospect non documenté : chaque sou
 |---|---:|---|
 | Communauté | 0 / 25 | Non identifié (non documenté) |
 | Pouvoir d'achat / stabilité | 0 / 25 | Non identifié (non documenté) |
-| Accès décideurs | 0 / 15 | Non identifié (aucun décideur) |
+| Accès décideurs | 3 / 15 | Non identifié (aucun décideur) |
 | Couverture géographique | 0 / 15 | Non identifié (non vérifiable) |
-| Potentiel d'activation | 0 / 10 | Non identifié (faible) |
+| Potentiel d'activation | 2 / 10 | Non identifié (faible) |
 | Faisabilité financement / garanties | 0 / 10 | Non identifié (garantie incertaine) |
-| **Total** | **0 / 100** | **Catégorie C** |
+| **Total** | **5 / 100** | **Catégorie C** |
 
 ## Scénario recommandé
 - **Scénario :** 01 / 02 / 03 / 04 / 05 / 06 / 07 — justification §B2
