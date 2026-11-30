@@ -1729,13 +1729,8 @@ with tabs[3]:
                 all_magasins = sorted(df_consol["_nom_mag"].dropna().unique().tolist())
                 mag_sel_x = st.multiselect("Magasin(s)", all_magasins, default=[], key="consol_mag")
             with col_f2:
-                min_d = df_consol["_date"].min()
-                max_d = df_consol["_date"].max()
-                if pd.notna(min_d) and pd.notna(max_d):
-                    date_range_x = st.date_input("Période", value=(min_d.date(), max_d.date()), key="consol_date")
-                    date_deb_x, date_fin_x = date_range_x[0], date_range_x[1] if len(date_range_x) == 2 else (None, None)
-                else:
-                    date_deb_x, date_fin_x = None, None
+                all_annees = sorted(df_consol["Année"].dropna().unique().tolist())
+                annees_sel_x = st.multiselect("Année(s)", all_annees, default=all_annees, key="consol_annees")
             with col_f3:
                 all_mois = sorted(df_consol["Mois"].dropna().unique().tolist())
                 mois_sel_x = st.multiselect("Mois", all_mois, default=all_mois, format_func=lambda x: MOIS.get(x, str(x)), key="consol_mois")
@@ -1745,8 +1740,8 @@ with tabs[3]:
                 df_f = df_f[df_f["_nom_mag"].isin(mag_sel_x)]
             if mois_sel_x:
                 df_f = df_f[df_f["Mois"].isin(mois_sel_x)]
-            if date_deb_x and date_fin_x:
-                df_f = df_f[(df_f["_date"] >= pd.Timestamp(date_deb_x)) & (df_f["_date"] <= pd.Timestamp(date_fin_x))]
+            if annees_sel_x:
+                df_f = df_f[df_f["Année"].isin(annees_sel_x)]
 
             df_f["_ca"] = pd.to_numeric(df_f["_ca"], errors="coerce")
             df_f = df_f.dropna(subset=["_ca"])
@@ -1754,7 +1749,7 @@ with tabs[3]:
             if df_f.empty:
                 st.info("Aucune transaction pour les filtres sélectionnés.")
             else:
-                an  = int(annee_sel)
+                an  = max(annees_sel_x)
                 an1 = an - 1
 
                 st.markdown("##### Répartition CA par type de financement")
@@ -1771,7 +1766,7 @@ with tabs[3]:
                 with pc2:
                     st.dataframe(ca_by_type.rename(columns={"CA": "CA (TND)"}), use_container_width=True)
 
-                st.markdown("##### CA par type — même période")
+                st.markdown("##### CA par type — même périmètre")
                 available_types = [t for t in TYPE_MAP.values() if t in df_f["_type"].unique()]
                 col_types = st.columns(len(available_types)) if available_types else [st.columns(1)]
                 for idx, type_label in enumerate(available_types):
