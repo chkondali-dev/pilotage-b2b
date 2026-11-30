@@ -83,4 +83,35 @@ r0 = poids_convention_cube(cube, vc, 2027)
 assert pd.isna(r0["poids_pct"]) and pd.isna(r0["ecart_pt"])
 assert r0["par_magasin"].empty
 
-print("OK — parseur cube, troncature N-1, filtre VC.CONV. et poids magasin/enseigne")
+# Poids mois par mois : même troncature N-1 (jour 3 exclu) et colonnes N / N-1.
+def _row(annee, mois, jour, ca, conv):
+    return {
+        "Date": pd.Timestamp(annee, mois, jour), "Année": annee, "Mois": mois,
+        "Jour": jour, "Magasin": "M1", "Enseigne": "MG",
+        "CA Magasin": ca, "Montant TTC": conv, "Type vente à crédit": "VC.CONV.",
+    }
+
+
+_month = pd.DataFrame([
+    _row(2025, 1, 1, 100, 10), _row(2025, 1, 3, 500, 500),
+    _row(2025, 2, 1, 50, 5), _row(2025, 2, 2, 50, 5), _row(2025, 2, 3, 500, 500),
+    _row(2026, 1, 1, 100, 20),
+    _row(2026, 2, 1, 100, 25), _row(2026, 2, 2, 100, 25),
+])
+rm = poids_convention_cube(
+    _month[["Date", "Année", "Mois", "Jour", "Magasin", "Enseigne", "CA Magasin"]],
+    _month[["Date", "Année", "Mois", "Jour", "Magasin", "Enseigne",
+            "Montant TTC", "Type vente à crédit"]],
+    2026,
+)
+pm = rm["par_mois"].set_index("Mois")
+assert list(pm.index) == [1, 2], pm
+assert pm.loc[1, "CA global"] == 100 and pm.loc[1, "CA conv"] == 20
+assert pm.loc[1, "Poids %"] == 20.0 and pm.loc[1, "Poids N-1 %"] == 10.0
+assert pm.loc[1, "Écart pt"] == 10.0
+assert pm.loc[2, "CA global"] == 200 and pm.loc[2, "CA conv"] == 50
+assert pm.loc[2, "Poids %"] == 25.0 and pm.loc[2, "Poids N-1 %"] == 10.0
+assert pm.loc[2, "Mois Nom"] == "Fév"
+assert rm["poids_pct"] == 23.3 and rm["poids_n1_pct"] == 10.0
+
+print("OK — parseur cube, troncature N-1, filtre VC.CONV., poids enseigne/magasin/mois")

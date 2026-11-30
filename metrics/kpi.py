@@ -967,6 +967,7 @@ def poids_convention_cube(df_cube_mag: pd.DataFrame, df_vc: pd.DataFrame,
         "ecart_pt": float("nan"),
         "par_enseigne": pd.DataFrame(columns=cols_ens),
         "par_magasin": pd.DataFrame(columns=cols_mag),
+        "par_mois": pd.DataFrame(columns=["Mois", "Mois Nom"] + cols_mag[1:]),
         "nb_sans_correspondance": 0,
     }
     if (df_cube_mag is None or df_vc is None or df_cube_mag.empty or df_vc.empty
@@ -1031,6 +1032,11 @@ def poids_convention_cube(df_cube_mag: pd.DataFrame, df_vc: pd.DataFrame,
         return d[colonnes].sort_values("CA global", ascending=False).reset_index(drop=True)
 
     out["par_magasin"] = _by("Magasin", cols_mag)
+    _par_mois = _by("Mois", ["Mois"] + cols_mag[1:])
+    if not _par_mois.empty:
+        _par_mois["Mois Nom"] = _par_mois["Mois"].map(MOIS)
+        out["par_mois"] = (_par_mois[["Mois", "Mois Nom"] + cols_mag[1:]]
+                           .sort_values("Mois").reset_index(drop=True))
     _mag_global = set(cube_n["Magasin"].dropna().unique())
     _orphelins = conv_n[(conv_n["Montant TTC"] > 0)
                         & (~conv_n["Magasin"].isin(_mag_global))]

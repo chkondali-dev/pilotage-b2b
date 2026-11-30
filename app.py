@@ -331,13 +331,10 @@ df_comp, risk_mat, df_inactive, df_3m, ca_n, ca_n1, ev_nn1, ca_n2, nb_actives, n
     _cached_precalcs(df_vc_filt, annee_sel, seuil_inactif, tuple(mois_sel) if mois_sel else (), df_conv)
 
 
-@st.cache_data(show_spinner=False)
-def _cached_poids_cube(cube, vc, annee, mois_tuple):
-    """Poids VC.CONV. / CA global — partagé Vue Exécutive + Magasins."""
+def _compute_poids_cube(cube, vc, annee, mois_tuple):
+    """Poids VC.CONV. / CA global — Vue Exécutive + Magasins, avec poids mensuel."""
     return poids_convention_cube(cube, vc, annee, list(mois_tuple) if mois_tuple else None)
 
-
-_pc = _cached_poids_cube(df_cube_mag, df_vc, annee_sel, tuple(mois_sel) if mois_sel else ())
 
 ev_n1n2 = evol_pct(ca_n1, ca_n2)
 
@@ -491,13 +488,24 @@ with tabs[0]:
             st.plotly_chart(fig_ens, use_container_width=True, key=_key)
 
     section("Poids du conventionnel dans le CA magasin")
+    _annees_poids = (sorted(df_cube_mag["Année"].dropna().unique().tolist(), reverse=True)
+                     if not df_cube_mag.empty else [])
+    if not _annees_poids:
+        _annees_poids = [annee_sel]
+    _annee_poids = st.selectbox(
+        "Année (poids)", _annees_poids,
+        index=_annees_poids.index(annee_sel) if annee_sel in _annees_poids else 0,
+        key="annee_poids",
+    )
+    _pc = _compute_poids_cube(df_cube_mag, df_vc, _annee_poids,
+                             tuple(mois_sel) if mois_sel else ())
     if pd.notna(_pc["poids_pct"]) and _pc["ca_global"] > 0:
         _pg1, _pg2, _pg3 = st.columns(3)
         _pg1.metric("CA global magasin", f"{_pc['ca_global']:,.0f} TND")
         _pg2.metric("CA conventions", f"{_pc['ca_conv']:,.0f} TND")
         _pg3.metric(
             "Poids / CA global", f"{_pc['poids_pct']:.1f} %",
-            f"{_pc['ecart_pt']:+.1f} pt vs {annee_sel-1}"
+            f"{_pc['ecart_pt']:+.1f} pt vs {_annee_poids-1}"
             if pd.notna(_pc["ecart_pt"]) else None,
             delta_color=color_delta(_pc["ecart_pt"]),
         )
@@ -515,6 +523,16 @@ with tabs[0]:
                     f"{_dp:+.1f} pt" if pd.notna(_dp) else None,
                     delta_color=color_delta(_dp),
                 )
+        _pmois = _pc.get("par_mois", pd.DataFrame())
+        if not _pmois.empty:
+            st.plotly_chart(
+                chart_line_compare(
+                    _pmois, "Mois Nom", "Poids %", "Poids N-1 %",
+                    f"Poids du conventionnel par mois — {_annee_poids} vs {_annee_poids-1} (%)",
+                    _annee_poids, h=320,
+                ),
+                use_container_width=True,
+            )
         _pm = _pc["par_magasin"]
         if not _pm.empty:
             st.dataframe(
@@ -528,7 +546,7 @@ with tabs[0]:
             )
         st.caption(
             "Source : CUBE MAGASIN (CA TTC ART, périmètre SECTEUR 4 - EM) — "
-            "numérateur : ventes VC.CONV., comparaison date à date. "
+            f"numérateur : ventes VC.CONV., {_annee_poids} vs {_annee_poids-1} date à date. "
             "Détail par magasin dans l'onglet Magasins."
         )
         if _pc["nb_sans_correspondance"]:
