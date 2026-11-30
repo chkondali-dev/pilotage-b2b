@@ -941,6 +941,30 @@ def alertes_achats_repetes(df: pd.DataFrame, annee: int = None,
 # POIDS DU CONVENTIONNEL DANS LE CA GLOBAL (CUBE MAGASIN)
 # ══════════════════════════════════════════════════════════════
 
+
+def mask_tunisair(df: pd.DataFrame) -> pd.Series:
+    """TUNIS AIR et TUNISAIR HANDLING — règle unique d'exclusion client."""
+    if df is None or "Nom" not in df.columns:
+        return pd.Series(False, index=df.index if df is not None else [])
+    return (df["Nom"].astype(str).str.upper().str.replace(" ", "", regex=False)
+            .str.contains("TUNISAIR", na=False))
+
+
+def retirer_tunisair_du_cube(df_cube_mag: pd.DataFrame, df_vc: pd.DataFrame) -> pd.DataFrame:
+    """Cube minoré des ventes Tunisair, appariées par magasin/jour."""
+    keys = ["Année", "Mois", "Jour", "Magasin"]
+    if (df_cube_mag is None or df_vc is None or df_cube_mag.empty or df_vc.empty
+            or not all(k in df_cube_mag.columns for k in keys)
+            or "Montant TTC" not in df_vc.columns):
+        return df_cube_mag
+    _t = df_vc[mask_tunisair(df_vc)]
+    if _t.empty or not all(k in _t.columns for k in keys):
+        return df_cube_mag
+    _sub = _t.groupby(keys, as_index=False)["Montant TTC"].sum()
+    _out = df_cube_mag.merge(_sub, on=keys, how="left")
+    _out["CA Magasin"] = _out["CA Magasin"] - _out["Montant TTC"].fillna(0)
+    return _out.drop(columns=["Montant TTC"])
+
 def poids_convention_cube(df_cube_mag: pd.DataFrame, df_vc: pd.DataFrame,
                           annee: int, mois_sel: list = None) -> dict:
     """

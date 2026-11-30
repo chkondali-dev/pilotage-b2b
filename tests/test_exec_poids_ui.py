@@ -16,4 +16,5 @@ app.run()
 assert not app.exception, [e.value for e in app.exception]
 labels = [s.label for s in app.selectbox]
 assert "Année (poids)" in labels, labels
-print("OK — filtre Année (poids) présent dans le dashboard")
+assert "Périmètre (poids)" in labels, labels
+print("OK — filtres Année (poids) et Périmètre (poids) présents dans le dashboard")

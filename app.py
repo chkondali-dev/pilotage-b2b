@@ -30,6 +30,7 @@ from metrics.kpi import (
     ventes_positives, concentration_portefeuille, volumes_panier,
     conversion_conventions, kpi_conversion_globale,
     alertes_achats_repetes, poids_convention_cube,
+    mask_tunisair, retirer_tunisair_du_cube,
 )
 from charts.factory import (
     chart_bar, chart_grouped_bar, chart_line_compare, chart_variation_bar,
@@ -497,7 +498,15 @@ with tabs[0]:
         index=_annees_poids.index(annee_sel) if annee_sel in _annees_poids else 0,
         key="annee_poids",
     )
-    _pc = _compute_poids_cube(df_cube_mag, df_vc, _annee_poids,
+    _perimetre_poids = st.selectbox(
+        "Périmètre (poids)", ["Tous", "Hors Tunisair"], key="perimetre_poids"
+    )
+    if _perimetre_poids == "Hors Tunisair":
+        _vc_poids = df_vc[~mask_tunisair(df_vc)]
+        _cube_poids = retirer_tunisair_du_cube(df_cube_mag, df_vc)
+    else:
+        _vc_poids, _cube_poids = df_vc, df_cube_mag
+    _pc = _compute_poids_cube(_cube_poids, _vc_poids, _annee_poids,
                              tuple(mois_sel) if mois_sel else ())
     if pd.notna(_pc["poids_pct"]) and _pc["ca_global"] > 0:
         _pg1, _pg2, _pg3 = st.columns(3)
@@ -544,10 +553,14 @@ with tabs[0]:
                 ),
                 use_container_width=True, hide_index=True,
             )
+        _note_ht = (
+            " Indicatif : Tunisair exclu du numérateur et du cube (ajusté par magasin/jour)."
+            if _perimetre_poids == "Hors Tunisair" else ""
+        )
         st.caption(
             "Source : CUBE MAGASIN (CA TTC ART, périmètre SECTEUR 4 - EM) — "
             f"numérateur : ventes VC.CONV., {_annee_poids} vs {_annee_poids-1} date à date. "
-            "Détail par magasin dans l'onglet Magasins."
+            "Détail par magasin dans l'onglet Magasins." + _note_ht
         )
         if _pc["nb_sans_correspondance"]:
             st.caption(
@@ -640,10 +653,7 @@ with tabs[0]:
         )
 
     section("Hors Tunisair (Tunis Air + Tunisair Handling)")
-    _ht = df_vc_filt[
-        ~df_vc_filt["Nom"].str.upper().str.replace(" ", "", regex=False)
-        .str.contains("TUNISAIR", na=False)
-    ]
+    _ht = df_vc_filt[~mask_tunisair(df_vc_filt)]
     _ca_ht_n, _ca_ht_n1, _ev_ht = ca_sum_date_to_date(_ht, annee_sel, annee_sel - 1, mois_sel)
     ht1, ht2 = st.columns(2)
     ht1.metric(

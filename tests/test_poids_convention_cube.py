@@ -10,7 +10,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from data.transforms import load_cube_magasin
-from metrics.kpi import poids_convention_cube
+from metrics.kpi import poids_convention_cube, mask_tunisair, retirer_tunisair_du_cube
 
 # Cube brut : lignes de total annuel + 2 magasins, dont un jour N-1 au-delà
 # du dernier jour N (doit être tronqué).
@@ -114,4 +114,29 @@ assert pm.loc[2, "Poids %"] == 25.0 and pm.loc[2, "Poids N-1 %"] == 10.0
 assert pm.loc[2, "Mois Nom"] == "Fév"
 assert rm["poids_pct"] == 23.3 and rm["poids_n1_pct"] == 10.0
 
-print("OK — parseur cube, troncature N-1, filtre VC.CONV., poids enseigne/magasin/mois")
+# Filtre hors Tunisair : règle partagée et cube ajusté du même montant.
+_noms = pd.DataFrame({"Nom": ["TUNIS AIR", "TUNISAIR  HANDLING", "AUTRE CLIENT", None]})
+assert mask_tunisair(_noms).tolist() == [True, True, False, False]
+
+_cube_adj = pd.DataFrame([
+    {"Année": 2026, "Mois": 1, "Jour": 1, "Magasin": "M1", "CA Magasin": 1000},
+    {"Année": 2026, "Mois": 1, "Jour": 2, "Magasin": "M1", "CA Magasin": 500},
+])
+_vc_adj = pd.DataFrame([
+    {"Année": 2026, "Mois": 1, "Jour": 1, "Magasin": "M1", "Nom": "TUNIS AIR",
+     "Montant TTC": 100},
+    {"Année": 2026, "Mois": 1, "Jour": 1, "Magasin": "M1", "Nom": "AUTRE",
+     "Montant TTC": 50},
+])
+_adj = retirer_tunisair_du_cube(_cube_adj, _vc_adj)
+assert list(_adj.columns) == list(_cube_adj.columns)
+assert _adj["CA Magasin"].tolist() == [900, 500]
+assert retirer_tunisair_du_cube(
+    _cube_adj, _vc_adj[_vc_adj["Nom"] == "AUTRE"]
+)["CA Magasin"].tolist() == [1000, 500]
+
+_vc_noht = _vc_adj[_vc_adj["Nom"] == "AUTRE"].copy()
+_r_ht = poids_convention_cube(_adj, _vc_noht, 2026)
+assert _r_ht["ca_global"] == 1400 and _r_ht["ca_conv"] == 50
+
+print("OK — parseur cube, troncature N-1, VC.CONV., poids mois, filtre hors Tunisair")
