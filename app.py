@@ -1756,6 +1756,10 @@ with tabs[3]:
                 ca_by_type = df_f[df_f["Année"] == an].groupby("_type")["_ca"].sum().reset_index()
                 ca_by_type.columns = ["Type", "CA"]
                 ca_by_type["%"] = (ca_by_type["CA"] / ca_by_type["CA"].sum() * 100).round(1)
+                _ca_n1 = df_f[df_f["Année"] == an1].groupby("_type")["_ca"].sum()
+                _poids_n1 = (_ca_n1 / _ca_n1.sum() * 100).round(1) if _ca_n1.sum() else pd.Series(0.0, index=_ca_n1.index)
+                ca_by_type = ca_by_type.merge(_poids_n1.rename("% N-1"), left_on="Type", right_index=True, how="left")
+                ca_by_type["Écart pt"] = (ca_by_type["%"] - ca_by_type["% N-1"]).round(1)
 
                 pc1, pc2 = st.columns([1, 1])
                 with pc1:
